@@ -1,0 +1,16 @@
+name: bauch-darm-op-guide
+description: "Darm-OP Ernährungsleitfaden mit Notfallhinweisen, Phasenplan und Einkaufsliste"
+type: website
+framework: static
+build:
+  command: echo "Static site - no build needed"
+  output: .
+environment:
+  - NODE_VERSION=18
+deployment:
+  provider: netlify
+  site_id: auto-generated
+  auth:
+    token: NETLIFY_AUTH_TOKEN
+  edge: true
+  public: true

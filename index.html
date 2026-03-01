@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Darm-OP: Essen in klaren Schritten</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        
+        .rise-in {
+            animation: riseIn 0.6s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        @keyframes riseIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useMemo, useState } = React;
+
+        const redFlags = [
+            "frische Blutung aus Stuhl oder Wunde",
+            "Fieber, zunehmender Bauchschmerz oder harter Bauch",
+            "anhaltendes Erbrechen",
+            "starker Blähbauch ohne Stuhl oder Winde",
+            "Schwindel, Schwäche, schneller Puls",
+        ];
+
+        const difficultColonFoods = [
+            "Bohnen, Linsen, Kichererbsen",
+            "Zwiebeln, Knoblauch, Lauch",
+            "Weißkohl, Rosenkohl, Brokkoli, Blumenkohl",
+            "Weizen- und Roggenprodukte",
+            "Milch, Eis, Weichkäse (bei Laktoseproblem)",
+            "Sorbit, Mannit, Xylit",
+            "Apfel, Birne, Pflaume, Kirsche",
+            "sehr fettreiche Mahlzeiten",
+            "abgekühlte Kartoffeln/Reis und grüne Bananen in großer Menge",
+            "Kohlensäure plus große schwere Mahlzeiten",
+        ];
+
+        const recoveryPhases = [
+            {
+                phase: "Phase 0 - Akut",
+                focus: "Bei Blutung/Instabilität: nichts essen oder trinken, Notfallversorgung zuerst.",
+            },
+            {
+                phase: "Phase 1 - Klare Flüssigkeit",
+                focus: "Wasser, Tee, klare Brühe in kleinen Schlucken - nur nach Freigabe.",
+            },
+            {
+                phase: "Phase 2 - Leicht & ballaststoffarm",
+                focus: "Kleine Portionen: Reis, Püree, Banane, Apfelmus, mageres Eiweiß.",
+            },
+            {
+                phase: "Phase 3 - Schonkost erweitert",
+                focus: "Mehr Vielfalt, aber weiter mild, fettarm und wenig Gewürze.",
+            },
+            {
+                phase: "Phase 4 - Rückkehr zur Normalkost",
+                focus: "Ballaststoffe und Trigger schrittweise einzeln testen.",
+            },
+        ];
+
+        const mealPrepWeek = [
+            {
+                day: "Tag 1",
+                prep: "Kartoffel-Karotten-Suppe (püriert)",
+                meals: "Mittag + Abend aus einem Topf, Snack: Zwieback + Tee",
+            },
+            {
+                day: "Tag 2",
+                prep: "Weißer Reis + gedünstetes Huhn + weiche Zucchini",
+                meals: "Zwei kleine Portionen, Snack: Apfelmus",
+            },
+            {
+                day: "Tag 3",
+                prep: "Porridge-Basis + Eier",
+                meals: "Früh + nachmittags Porridge, abends Toast + Ei",
+            },
+            {
+                day: "Tag 4",
+                prep: "Milde Nudelsuppe mit Huhn und Karotte",
+                meals: "Zwei Suppenmahlzeiten, Snack: Reiswaffel/Joghurt laktosefrei",
+            },
+            {
+                day: "Tag 5",
+                prep: "Kartoffelpüree + Fisch + Karotte",
+                meals: "Zwei kleine Teller, Snack: Banane",
+            },
+            {
+                day: "Tag 6",
+                prep: "Reis-Congee (sehr weich), optional Ei/Huhn",
+                meals: "Zwei warme Schalen, Snack: Apfelmus oder Toast",
+            },
+            {
+                day: "Tag 7",
+                prep: "Milde Reis-Gemüse-Pfanne mit Geflügel",
+                meals: "Mittag + Abend aus einer Charge, Snack: kleiner Joghurt",
+            },
+        ];
+
+        const shoppingGroups = [
+            {
+                title: "Getränke",
+                items: [
+                    "stilles Wasser",
+                    "Kamillentee",
+                    "Fencheltee",
+                    "milder Kräutertee",
+                    "klare fettarme Gemüse- oder Hühnerbrühe",
+                ],
+            },
+            {
+                title: "Leichte Kohlenhydrate",
+                items: [
+                    "Zwieback",
+                    "heller Toast",
+                    "helles Brot/Brötchen (kleine Menge)",
+                    "weißer Reis (500 g)",
+                    "kleine Nudeln",
+                    "Kartoffeln (2-3 kg)",
+                    "zarte Haferflocken (500 g)",
+                    "Reiswaffeln",
+                ],
+            },
+            {
+                title: "Eiweiß",
+                items: [
+                    "Eier (10)",
+                    "Huhn/Pute (1.2-1.8 kg gesamt)",
+                    "milder Fisch",
+                    "Naturjoghurt laktosefrei",
+                    "Frischkäse oder Hüttenkäse laktosefrei",
+                ],
+            },
+            {
+                title: "Gemüse & Obst",
+                items: [
+                    "Karotten (1-1.5 kg)",
+                    "Zucchini (4-6)",
+                    "reife Bananen (10-14)",
+                    "Apfelmus ungesüßt (4-6 Portionen)",
+                    "optional: gekochtes Birnenkompott",
+                ],
+            },
+            {
+                title: "In Woche 1 meiden",
+                items: [
+                    "Hülsenfrüchte",
+                    "Kohlarten",
+                    "Zwiebel/Knoblauch/Lauch",
+                    "frittiert oder scharf",
+                    "Alkohol, Kohlensäure, Zuckeralkohole",
+                ],
+            },
+        ];
+
+        function App() {
+            const allItems = useMemo(() => shoppingGroups.flatMap((group) => group.items), []);
+            const [checked, setChecked] = useState({});
+
+            const doneCount = allItems.filter((item) => checked[item]).length;
+            const progress = Math.round((doneCount / allItems.length) * 100);
+
+            const toggle = (item) => {
+                setChecked((prev) => ({ ...prev, [item]: !prev[item] }));
+            };
+
+            return React.createElement('div', { className: "px-4 py-8 sm:px-8 lg:px-16" },
+                React.createElement('main', { className: "mx-auto max-w-6xl space-y-8" },
+                    // Header Section
+                    React.createElement('section', { 
+                        className: "rise-in rounded-3xl border border-amber-900/10 bg-[linear-gradient(120deg,#fff8de_0%,#ffe7d4_100%)] p-6 shadow-xl shadow-amber-900/10 sm:p-10",
+                        style: { animationDelay: "0ms" }
+                    },
+                        React.createElement('p', { className: "text-xs font-bold uppercase tracking-[0.24em] text-amber-800" }, "Darm-OP kompakt"),
+                        React.createElement('h1', { className: "font-display mt-3 text-4xl leading-tight text-slate-900 sm:text-5xl" }, "Darm-OP: Essen in klaren Schritten"),
+                        React.createElement('p', { className: "mt-4 max-w-3xl text-sm text-slate-700 sm:text-base" }, "Notfallhinweise, Phasenplan, 7-Tage-Meal-Prep und Einkaufsliste - alles auf einen Blick.")
+                    ),
+
+                    // Emergency Section
+                    React.createElement('section', { 
+                        className: "rise-in rounded-3xl border-2 border-red-200 bg-red-50/90 p-6",
+                        style: { animationDelay: "100ms" }
+                    },
+                        React.createElement('h2', { className: "font-display text-2xl text-red-800" }, "Notfallregel: Erst Hilfe, dann Ernährung"),
+                        React.createElement('p', { className: "mt-2 text-sm text-red-900/90" }, "Bei aktiver Blutung nach Darm-OP: sofort 112 rufen. Bis zur Freigabe nichts essen oder trinken."),
+                        React.createElement('ul', { className: "mt-4 grid gap-2 sm:grid-cols-2" },
+                            redFlags.map((flag) =>
+                                React.createElement('li', { 
+                                    key: flag, 
+                                    className: "rounded-xl border border-red-200 bg-white/80 px-3 py-2 text-sm text-red-900" 
+                                }, flag)
+                            )
+                        )
+                    ),
+
+                    // Two Column Section
+                    React.createElement('section', { className: "grid gap-6 lg:grid-cols-2" },
+                        // Difficult Foods
+                        React.createElement('article', { 
+                            className: "glass-card rise-in rounded-3xl border border-slate-200/60 p-6",
+                            style: { animationDelay: "160ms" }
+                        },
+                            React.createElement('h3', { className: "font-display text-2xl" }, "Top schwer verdaulich für den Dickdarm"),
+                            React.createElement('ol', { className: "mt-4 space-y-2 text-sm text-slate-700" },
+                                difficultColonFoods.map((food, index) =>
+                                    React.createElement('li', { 
+                                        key: food, 
+                                        className: "flex gap-3 rounded-xl bg-white/70 px-3 py-2" 
+                                    },
+                                        React.createElement('span', { 
+                                            className: "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200 text-xs font-bold text-amber-900" 
+                                        }, index + 1),
+                                        React.createElement('span', null, food)
+                                    )
+                                )
+                            )
+                        ),
+
+                        // Recovery Phases
+                        React.createElement('article', { 
+                            className: "glass-card rise-in rounded-3xl border border-slate-200/60 p-6",
+                            style: { animationDelay: "220ms" }
+                        },
+                            React.createElement('h3', { className: "font-display text-2xl" }, "Ernährungsphasen nach OP"),
+                            React.createElement('div', { className: "mt-4 space-y-3" },
+                                recoveryPhases.map((phase) =>
+                                    React.createElement('div', { 
+                                        key: phase.phase, 
+                                        className: "rounded-xl border border-slate-200 bg-white/75 p-4" 
+                                    },
+                                        React.createElement('p', { className: "text-sm font-bold text-amber-800" }, phase.phase),
+                                        React.createElement('p', { className: "mt-1 text-sm text-slate-700" }, phase.focus)
+                                    )
+                                )
+                            )
+                        )
+                    ),
+
+                    // Meal Prep Week
+                    React.createElement('section', { 
+                        className: "rise-in rounded-3xl border border-slate-200/60 bg-white/70 p-6",
+                        style: { animationDelay: "280ms" }
+                    },
+                        React.createElement('div', { className: "flex flex-wrap items-end justify-between gap-3" },
+                            React.createElement('h3', { className: "font-display text-3xl" }, "7-Tage-Meal-Prep (1x kochen/Tag)"),
+                            React.createElement('p', { className: "text-sm text-slate-600" }, "Kleine Portionen, nur 1 neues Lebensmittel pro Tag.")
+                        ),
+                        React.createElement('div', { className: "mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4" },
+                            mealPrepWeek.map((entry) =>
+                                React.createElement('article', { 
+                                    key: entry.day, 
+                                    className: "rounded-2xl border border-amber-100 bg-amber-50/70 p-4" 
+                                },
+                                    React.createElement('p', { className: "text-xs font-bold uppercase tracking-widest text-amber-700" }, entry.day),
+                                    React.createElement('h4', { className: "mt-1 text-base font-semibold text-slate-900" }, entry.prep),
+                                    React.createElement('p', { className: "mt-2 text-sm text-slate-700" }, entry.meals)
+                                )
+                            )
+                        )
+                    ),
+
+                    // Shopping List
+                    React.createElement('section', { 
+                        className: "rise-in rounded-3xl border border-slate-200/60 bg-white/85 p-6",
+                        style: { animationDelay: "340ms" }
+                    },
+                        React.createElement('div', { className: "flex flex-wrap items-center justify-between gap-4" },
+                            React.createElement('h3', { className: "font-display text-3xl" }, "Einkaufsliste mit Häkchen"),
+                            React.createElement('div', { className: "min-w-40 rounded-2xl bg-slate-900 px-4 py-3 text-white" },
+                                React.createElement('p', { className: "text-xs uppercase tracking-wider text-slate-300" }, "Fortschritt"),
+                                React.createElement('p', { className: "text-2xl font-bold" }, `${progress}%`),
+                                React.createElement('p', { className: "text-xs text-slate-300" }, `${doneCount}/${allItems.length} erledigt`)
+                            )
+                        ),
+                        React.createElement('div', { className: "mt-5 grid gap-4 md:grid-cols-2" },
+                            shoppingGroups.map((group) =>
+                                React.createElement('article', { 
+                                    key: group.title, 
+                                    className: "rounded-2xl border border-slate-200 bg-white p-4" 
+                                },
+                                    React.createElement('h4', { className: "text-sm font-bold uppercase tracking-widest text-slate-700" }, group.title),
+                                    React.createElement('ul', { className: "mt-3 space-y-2" },
+                                        group.items.map((item) =>
+                                            React.createElement('li', { key: item },
+                                                React.createElement('label', { className: "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 hover:bg-slate-50" },
+                                                    React.createElement('input', {
+                                                        type: "checkbox",
+                                                        checked: !!checked[item],
+                                                        onChange: () => toggle(item),
+                                                        className: "h-4 w-4 rounded border-slate-300 text-amber-700 focus:ring-amber-500"
+                                                    }),
+                                                    React.createElement('span', { 
+                                                        className: `text-sm ${checked[item] ? "text-slate-400 line-through" : "text-slate-700"}` 
+                                                    }, item)
+                                                )
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            );
+        }
+
+        ReactDOM.render(React.createElement(App), document.getElementById('root'));
+    </script>
+</body>
+</html>
